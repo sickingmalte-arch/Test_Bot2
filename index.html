@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Theken-Kasse</title>
+<style>
+  :root{
+    --bg:#0e1116; --card:#181d26; --card2:#212834; --line:#2e3744;
+    --txt:#eef2f7; --dim:#8c98a8; --acc:#ffb300; --ok:#3ddc84; --red:#ff5d5d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       padding:10px 10px calc(14px + env(safe-area-inset-bottom));min-height:100vh;user-select:none}
+  .top{display:flex;gap:8px;align-items:stretch;margin-bottom:4px}
+  .hh{flex:1;border:none;border-radius:14px;padding:12px;font-size:16px;font-weight:800;
+      background:var(--card2);color:var(--dim);transition:.15s;line-height:1.25}
+  .hh.on{background:var(--acc);color:#1a1200;box-shadow:0 0 0 3px rgba(255,179,0,.25)}
+  .hh small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+  .neu{border:none;border-radius:14px;padding:12px 16px;font-size:16px;font-weight:700;background:var(--card2);color:var(--dim)}
+  .autoinfo{font-size:11px;color:var(--dim);text-align:center;margin:0 0 8px}
+
+  .drink{background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line)}
+  .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+  .dn{font-size:18px;font-weight:800}
+  .dp{font-size:12px;color:var(--acc);font-weight:700;text-align:right;white-space:nowrap}
+  .row{display:flex;align-items:center;gap:10px}
+  .btn{flex:1;border:none;border-radius:13px;font-size:28px;font-weight:800;height:54px;background:var(--card2);color:var(--txt)}
+  .btn.plus{background:#2b6cff;color:#fff;flex:2}
+  .btn:active{filter:brightness(1.35)}
+  .cnt{min-width:58px;text-align:center;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+  .sub{text-align:right;font-size:13px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}
+  .sub b{color:var(--ok)}
+
+  .sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0}
+  .sumrow{display:flex;justify-content:space-between;align-items:baseline}
+  .sumlbl{font-size:16px;color:var(--dim);font-weight:600}
+  .sumval{font-size:38px;font-weight:900;font-variant-numeric:tabular-nums}
+
+  .lbl{font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.5px;margin:10px 2px 6px}
+  .cash{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .cash button{border:none;border-radius:13px;height:52px;font-size:16px;font-weight:800;background:var(--card2);color:var(--txt)}
+  .cash button:active{filter:brightness(1.4)}
+  .cash button.pass{background:#2a3444;color:var(--acc)}
+  .given{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .given input{flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;color:var(--txt);
+               font-size:24px;font-weight:800;padding:11px 14px;text-align:right;font-variant-numeric:tabular-nums;width:100%}
+  .clr{border:none;border-radius:13px;padding:15px 18px;background:var(--card2);color:var(--red);font-size:16px;font-weight:800}
+
+  .back{border-radius:18px;padding:14px;margin-top:10px;text-align:center;background:var(--card);border:1px solid var(--line)}
+  .back.ok{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.5)}
+  .back.miss{background:rgba(255,93,93,.14);border-color:rgba(255,93,93,.5)}
+  .backlbl{font-size:13px;color:var(--dim);font-weight:700;letter-spacing:.5px}
+  .backval{font-size:48px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+  .back.ok .backval{color:var(--ok)} .back.miss .backval{color:var(--red)}
+  .stueck{font-size:13px;color:var(--dim);margin-top:4px}
+
+  .foot{display:flex;gap:8px;margin-top:10px;align-items:stretch}
+  .kassiert{flex:2;border:none;border-radius:15px;padding:16px;font-size:18px;font-weight:900;background:var(--ok);color:#06240f}
+  .kassiert:disabled{background:var(--card2);color:#59636f}
+  .tag{flex:1;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:8px;text-align:center}
+  .tag b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+  .tag span{font-size:11px;color:var(--dim)}
+  .tag small{display:block;color:var(--red);font-size:11px;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <button class="hh" id="hh">HAPPY HOUR<small id="hhsub">17–19 Uhr</small></button>
+  <button class="neu" id="neu">Neu</button>
+</div>
+<div class="autoinfo" id="autoinfo"></div>
+
+<div id="drinks"></div>
+
+<div class="sum">
+  <div class="sumrow"><span class="sumlbl">Summe</span><span class="sumval" id="summe">0,00 €</span></div>
+</div>
+
+<div class="lbl">GEGEBEN</div>
+<div class="cash" id="cash"></div>
+<div class="given">
+  <input id="geg" type="text" inputmode="decimal" placeholder="0,00" value="">
+  <button class="clr" id="clr">C</button>
+</div>
+
+<div class="back" id="back">
+  <div class="backlbl">RÜCKGELD</div>
+  <div class="backval" id="backval">0,00 €</div>
+  <div class="stueck" id="stueck"></div>
+</div>
+
+<div class="foot">
+  <button class="kassiert" id="kassiert" disabled>Kassiert ✓</button>
+  <div class="tag"><span>Umsatz</span><b id="umsatz">0,00 €</b><small id="resetU">zurücksetzen</small></div>
+</div>
+
+<script>
+(function(){
+  // Preise in Cent
+  var DRINKS=[
+    {k:'bier', n:'Bier',          p:150, hh:100},
+    {k:'mix',  n:'Cola-Korn / Mix',p:300, hh:200},
+    {k:'korn', n:'Korn',          p:100, hh:100, deal:{menge:10, preis:500}},
+    {k:'kurz', n:'Kurze (andere)', p:100, hh:100}
+  ];
+  var HH_VON=17, HH_BIS=19;
+
+  var cnt={}, hh=false, manuell=false, letzterAuto=null, geg=0, umsatz=0;
+  DRINKS.forEach(function(d){ cnt[d.k]=0; });
+
+  try{ var s=localStorage.getItem('theke'); if(s){ s=JSON.parse(s); umsatz=s.umsatz||0; } }catch(e){}
+  function save(){ try{ localStorage.setItem('theke',JSON.stringify({umsatz:umsatz})); }catch(e){} }
+
+  function eur(c){ return (c/100).toFixed(2).replace('.',',')+' €'; }
+  function stkPreis(d){ return hh? d.hh : d.p; }
+
+  function zeile(d){ // {betrag, hinweis}
+    var n=cnt[d.k], ep=stkPreis(d);
+    if(d.deal && n>=d.deal.menge){
+      var pakete=Math.floor(n/d.deal.menge), rest=n%d.deal.menge;
+      var betrag=pakete*d.deal.preis + rest*ep;
+      return {betrag:betrag, hinweis:pakete+'× 10er-Deal'};
+    }
+    return {betrag:n*ep, hinweis:''};
+  }
+
+  function autoHH(){
+    var h=new Date().getHours();
+    return h>=HH_VON && h<HH_BIS;
+  }
+
+  var dEl=document.getElementById('drinks');
+  DRINKS.forEach(function(d){
+    var w=document.createElement('div'); w.className='drink';
+    w.innerHTML='<div class="dh"><span class="dn">'+d.n+'</span><span class="dp" id="p-'+d.k+'"></span></div>'+
+      '<div class="row"><button class="btn" data-m="'+d.k+'">−</button>'+
+      '<div class="cnt" id="c-'+d.k+'">0</div>'+
+      '<button class="btn plus" data-p="'+d.k+'">+</button></div>'+
+      '<div class="sub" id="s-'+d.k+'">0,00 €</div>';
+    dEl.appendChild(w);
+  });
+
+  function addGeld(c){ geg+=c; document.getElementById('geg').value=(geg/100).toFixed(2).replace('.',','); render(); }
+  var cashEl=document.getElementById('cash');
+  [[500,'5€'],[1000,'10€'],[2000,'20€'],[5000,'50€']].forEach(function(v){
+    var b=document.createElement('button'); b.textContent=v[1]; b.onclick=function(){addGeld(v[0]);}; cashEl.appendChild(b);
+  });
+  var pass=document.createElement('button'); pass.className='pass'; pass.textContent='passend';
+  pass.onclick=function(){ geg=total(); document.getElementById('geg').value=(geg/100).toFixed(2).replace('.',','); render(); };
+  cashEl.appendChild(pass);
+  [[100,'1€'],[200,'2€'],[50,'50ct']].forEach(function(v){
+    var b=document.createElement('button'); b.textContent=v[1]; b.onclick=function(){addGeld(v[0]);}; cashEl.appendChild(b);
+  });
+
+  function total(){ var t=0; DRINKS.forEach(function(d){ t+=zeile(d).betrag; }); return t; }
+
+  var NOM=[[5000,'50 €'],[2000,'20 €'],[1000,'10 €'],[500,'5 €'],[200,'2 €'],[100,'1 €'],
+           [50,'50ct'],[20,'20ct'],[10,'10ct'],[5,'5ct']];
+  function stueckeln(r){
+    var out=[],rest=r;
+    NOM.forEach(function(n){ var k=Math.floor(rest/n[0]); if(k>0){ out.push(k+'× '+n[1]); rest-=k*n[0]; } });
+    return out.join('  ·  ');
+  }
+
+  function render(){
+    DRINKS.forEach(function(d){
+      var txt=eur(stkPreis(d))+' / Stk';
+      if(d.deal) txt+='  ·  '+d.deal.menge+'er '+eur(d.deal.preis);
+      document.getElementById('p-'+d.k).textContent=txt;
+      document.getElementById('c-'+d.k).textContent=cnt[d.k];
+      var z=zeile(d);
+      document.getElementById('s-'+d.k).innerHTML=(z.hinweis?'<b>'+z.hinweis+'</b> · ':'')+eur(z.betrag);
+    });
+    var t=total();
+    document.getElementById('summe').textContent=eur(t);
+    var diff=geg-t;
+    var back=document.getElementById('back');
+    var bv=document.getElementById('backval');
+    var st=document.getElementById('stueck');
+    back.className='back';
+    if(geg===0||t===0){ bv.textContent=eur(0); st.textContent=''; }
+    else if(diff>=0){ back.className='back ok'; bv.textContent=eur(diff); st.textContent=diff>0?stueckeln(diff):'passend – nichts zurück'; }
+    else { back.className='back miss'; bv.textContent='fehlt '+eur(-diff); st.textContent=''; }
+    document.getElementById('kassiert').disabled=!(t>0&&diff>=0);
+    document.getElementById('hh').className=hh?'hh on':'hh';
+    document.getElementById('hhsub').textContent=hh?'aktiv':HH_VON+'–'+HH_BIS+' Uhr';
+    document.getElementById('autoinfo').textContent=manuell
+      ? '✋ von Hand gesetzt – schaltet um '+(autoHH()?HH_BIS:HH_VON)+':00 wieder automatisch'
+      : '🕐 automatisch: '+HH_VON+'–'+HH_BIS+' Uhr Happy Hour';
+    document.getElementById('umsatz').textContent=eur(umsatz);
+  }
+
+  function uhrCheck(){
+    var a=autoHH();
+    if(letzterAuto===null){ hh=a; letzterAuto=a; render(); return; }
+    if(a!==letzterAuto){ letzterAuto=a; hh=a; manuell=false; render(); }
+  }
+
+  document.addEventListener('click',function(e){
+    var p=e.target.getAttribute&&e.target.getAttribute('data-p');
+    var m=e.target.getAttribute&&e.target.getAttribute('data-m');
+    if(p){ cnt[p]++; render(); }
+    if(m){ if(cnt[m]>0)cnt[m]--; render(); }
+  });
+
+  document.getElementById('hh').onclick=function(){ hh=!hh; manuell=(hh!==autoHH()); render(); };
+  document.getElementById('clr').onclick=function(){ geg=0; document.getElementById('geg').value=''; render(); };
+  document.getElementById('geg').oninput=function(){
+    var v=this.value.replace(',','.').replace(/[^0-9.]/g,'');
+    geg=Math.round((parseFloat(v)||0)*100); render();
+  };
+  function neu(){ DRINKS.forEach(function(d){cnt[d.k]=0;}); geg=0; document.getElementById('geg').value=''; render(); }
+  document.getElementById('neu').onclick=neu;
+  document.getElementById('kassiert').onclick=function(){ umsatz+=total(); save(); neu(); };
+  document.getElementById('resetU').onclick=function(){
+    if(confirm('Umsatz auf 0 setzen?')){ umsatz=0; save(); render(); }
+  };
+
+  uhrCheck();
+  setInterval(uhrCheck,20000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) uhrCheck(); });
+  render();
+})();
+</script>
+</body>
+</html>
